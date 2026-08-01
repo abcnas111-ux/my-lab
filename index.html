@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر العلوم والتفاعلات الكيميائية التفاعلي</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0f172a',
+                        cardBg: '#1e293b',
+                        accentBlue: '#38bdf8',
+                        accentPurple: '#a855f7',
+                        accentGreen: '#22c55e',
+                        accentYellow: '#eab308',
+                        accentRed: '#ef4444'
+                    },
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts: Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- React & Babel CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #0b0f19;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+        
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Glow animation */
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+        }
+        .glow-purple {
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.3);
+        }
+        .glow-green {
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.3);
+        }
+        .glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+        }
+
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const createSoundSystem = () => {
+            let ctx = null;
+            const init = () => {
+                if (!ctx) {
+                    ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            };
+
+            return {
+                playPop: () => {
+                    init();
+                    if (!ctx) return;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.08);
+                },
+                playFizz: () => {
+                    init();
+                    if (!ctx) return;
+                    const bufferSize = ctx.sampleRate * 0.3;
+                    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    const noise = ctx.createBufferSource();
+                    noise.buffer = buffer;
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 1200;
+                    const gain = ctx.createGain();
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    noise.start();
+                },
+                playSuccess: () => {
+                    init();
+                    if (!ctx) return;
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.1, ctx.currentTime + idx * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.08 + 0.2);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(ctx.currentTime + idx * 0.08);
+                        osc.stop(ctx.currentTime + idx * 0.08 + 0.2);
+                    });
+                },
+                playExplosion: () => {
+                    init();
+                    if (!ctx) return;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.4);
+                    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.4);
+                }
+            };
+        };
+
+        const sounds = createSoundSystem();
+
+        const ELEMENTS_DATA = [
+            { z: 1, symbol: 'H', name: 'هيدروجين', mass: 1, group: 'لافلز', electronConfig: [1], state: 'gas', color: 'text-sky-400', desc: 'أخف عنصر في الكون، يتكون منه معظم النجوم وهو أساس الماء.' },
+            { z: 2, symbol: 'He', name: 'هيليوم', mass: 4, group: 'غاز خامل', electronConfig: [2], state: 'gas', color: 'text-purple-400', desc: 'غاز خامل لا يتفاعل، يُستخدم في المنطاد وتبريد الموصلات.' },
+            { z: 3, symbol: 'Li', name: 'ليثيوم', mass: 7, group: 'فلز قالي', electronConfig: [2, 1], state: 'solid', color: 'text-red-400', desc: 'أخف الفلزات الصلبة، يدخل بشكل أساسي في بطاريات الهواتف والسيارات.' },
+            { z: 4, symbol: 'Be', name: 'بريليوم', mass: 9, group: 'فلز قالي ترابي', electronConfig: [2, 2], state: 'solid', color: 'text-amber-400', desc: 'فلز صلب وخفيف الوزن، يُستخدم في التلسكوبات وصناعة الطائرات.' },
+            { z: 5, symbol: 'B', name: 'بورون', mass: 11, group: 'شبه فلز', electronConfig: [2, 3], state: 'solid', color: 'text-emerald-400', desc: 'شبه فلز قوي، يدخل في صناعة زجاج البايركس المقاوم للحرارة.' },
+            { z: 6, symbol: 'C', name: 'كربون', mass: 12, group: 'لافلز', electronConfig: [2, 4], state: 'solid', color: 'text-sky-400', desc: 'عمود الخيمة للحياة والكمياء العضوية! يوجد على شكل ألمس وغرافيت.' },
+            { z: 7, symbol: 'N', name: 'نيتروجين', mass: 14, group: 'لافلز', electronConfig: [2, 5], state: 'gas', color: 'text-sky-400', desc: 'يشكل 78% من الغلاف الجوي للأرض، مهم جداً للنباتات والبروتين.' },
+            { z: 8, symbol: 'O', name: 'أكسجين', mass: 16, group: 'لافلز', electronConfig: [2, 6], state: 'gas', color: 'text-sky-400', desc: 'ضروري للتنفس والاحتراق، يشكل حوالي 21% من الهواء.' },
+            { z: 9, symbol: 'F', name: 'فلور', mass: 19, group: 'هالوجين', electronConfig: [2, 7], state: 'gas', color: 'text-yellow-400', desc: 'أنشط اللافلزات على الإطلاق، يدخل في معجون الأسنان لحمايتها.' },
+            { z: 10, symbol: 'Ne', name: 'نيون', mass: 20, group: 'غاز خامل', electronConfig: [2, 8], state: 'gas', color: 'text-purple-400', desc: 'غاز يتوهج بلون أحمر برتقالي زاهٍ عند إمرار الكهرباء فيه.' },
+            { z: 11, symbol: 'Na', name: 'صوديوم', mass: 23, group: 'فلز قالي', electronConfig: [2, 8, 1], state: 'solid', color: 'text-red-400', desc: 'فلز شديد التفاعل مع الماء، يتحد مع الكلور ليكون ملح الطعام.' },
+            { z: 12, symbol: 'Mg', name: 'مغنيسيوم', mass: 24, group: 'فلز قالي ترابي', electronConfig: [2, 8, 2], state: 'solid', color: 'text-amber-400', desc: 'يحترق بضوء أبيض ساطع جداً، يدخل في تركيبة اليخضور (الكلوروفيل).' }
+        ];
+
+        const AtomBuilder = () => {
+            const [protons, setProtons] = React.useState(1);
+            const [neutrons, setNeutrons] = React.useState(0);
+            const [electrons, setElectrons] = React.useState(1);
+
+            const canvasRef = React.useRef(null);
+
+            // Determine element from protons
+            const element = ELEMENTS_DATA.find(e => e.z === protons) || {
+                z: protons,
+                symbol: protons > 0 ? `X-${protons}` : '؟',
+                name: protons > 0 ? `عنصر افتراضي (${protons})` : 'لا يوجد',
+                mass: protons + neutrons,
+                group: 'مجهول',
+                desc: 'عنصر ذري تم تعديل مكوناته.'
+            };
+
+            const netCharge = protons - electrons;
+            const chargeLabel = netCharge === 0 ? 'متعادلة (ذرة)' : netCharge > 0 ? `أيون موجب (+${netCharge})` : `أيون سالب (${netCharge})`;
+            const chargeColor = netCharge === 0 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' : netCharge > 0 ? 'bg-amber-500/20 text-amber-400 border-amber-500/40' : 'bg-rose-500/20 text-rose-400 border-rose-500/40';
+
+            // Draw Bohr Model on Canvas
+            React.useEffect(() => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                let animationFrameId;
+                let angle = 0;
+
+                const render = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    const centerX = canvas.width / 2;
+                    const centerY = canvas.height / 2;
+
+                    // Nucleus background glow
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, 30, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(236, 72, 153, 0.15)';
+                    ctx.fill();
+
+                    // Render Orbit Shells & Electrons
+                    // Shell capacities: 2, 8, 8...
+                    let remElectrons = electrons;
+                    const shells = [];
+                    const capacities = [2, 8, 8];
+                    
+                    capacities.forEach((cap) => {
+                        if (remElectrons > 0) {
+                            const count = Math.min(remElectrons, cap);
+                            shells.push(count);
+                            remElectrons -= count;
+                        }
+                    });
+
+                    shells.forEach((eCount, sIdx) => {
+                        const radius = 55 + sIdx * 45;
+
+                        // Draw Orbit Line
+                        ctx.beginPath();
+                        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                        ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+                        ctx.setLineDash([4, 4]);
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+
+                        // Draw Electrons on Orbit
+                        for (let i = 0; i < eCount; i++) {
+                            const eAngle = angle * (sIdx % 2 === 0 ? 1 : -1) + (i * 2 * Math.PI / eCount);
+                            const ex = centerX + radius * Math.cos(eAngle);
+                            const ey = centerY + radius * Math.sin(eAngle);
+
+                            // Electron Glow
+                            ctx.beginPath();
+                            ctx.arc(ex, ey, 7, 0, Math.PI * 2);
+                            ctx.fillStyle = '#38bdf8';
+                            ctx.fill();
+
+                            // Inner core
+                            ctx.beginPath();
+                            ctx.arc(ex, ey, 3, 0, Math.PI * 2);
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fill();
+
+                            // Sign -
+                            ctx.fillStyle = '#0f172a';
+                            ctx.font = 'bold 9px Tajawal';
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText('-', ex, ey);
+                        }
+                    });
+
+                    // Render Protons & Neutrons in Nucleus
+                    const totalParticles = protons + neutrons;
+                    const pList = Array(protons).fill('P');
+                    const nList = Array(neutrons).fill('N');
+                    const particles = [];
+                    let pI = 0, nI = 0;
+                    while(pI < protons || nI < neutrons) {
+                        if (pI < protons) particles.push({ type: 'P' });
+                        if (nI < neutrons) particles.push({ type: 'N' });
+                        pI++; nI++;
+                    }
+
+                    const nRadius = Math.min(22, 8 + totalParticles * 1.2);
+                    particles.forEach((p, idx) => {
+                        const pAngle = (idx * 2.4);
+                        const dist = (idx / Math.max(1, totalParticles)) * (nRadius * 0.7);
+                        const px = centerX + dist * Math.cos(pAngle);
+                        const py = centerY + dist * Math.sin(pAngle);
+
+                        ctx.beginPath();
+                        ctx.arc(px, py, 6, 0, Math.PI * 2);
+                        ctx.fillStyle = p.type === 'P' ? '#ef4444' : '#94a3b8';
+                        ctx.fill();
+                        ctx.strokeStyle = '#0f172a';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = 'bold 8px Tajawal';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(p.type === 'P' ? '+' : 'n', px, py);
+                    });
+
+                    angle += 0.015;
+                    animationFrameId = requestAnimationFrame(render);
+                };
+
+                render();
+
+                return () => cancelAnimationFrame(animationFrameId);
+            }, [protons, neutrons, electrons]);
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 md:p-6 bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl">
+                    {/* Controls & Properties Column */}
+                    <div className="lg:col-span-5 space-y-6">
+                        <div>
+                            <div className="flex items-center gap-2 mb-1">
+                                <span className="p-2 bg-sky-500/20 text-sky-400 rounded-lg text-xl">⚛️</span>
+                                <h2 className="text-2xl font-bold text-white">بناء ومحاكاة الذرة</h2>
+                            </div>
+                            <p className="text-slate-400 text-sm">أضف أو أزل الجسيمات الذرية لتكتشف كيف تتكون العناصر والأيونات!</p>
+                        </div>
+
+                        {/* Particle Controllers */}
+                        <div className="space-y-4 bg-slate-800/60 p-4 rounded-xl border border-slate-700/50">
+                            {/* Protons */}
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <span className="w-4 h-4 rounded-full bg-red-500 inline-block shadow-sm shadow-red-500/50"></span>
+                                    <div>
+                                        <div className="font-bold text-slate-200">البروتونات (p⁺)</div>
+                                        <div className="text-xs text-slate-400">تحدد هوية العنصر</div>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button 
+                                        onClick={() => { setProtons(Math.max(1, protons - 1)); sounds.playPop(); }}
+                                        className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-lg flex items-center justify-center text-white transition-all">
+                                        -
+                                    </button>
+                                    <span className="w-8 text-center font-extrabold text-xl text-red-400">{protons}</span>
+                                    <button 
+                                        onClick={() => { setProtons(Math.min(12, protons + 1)); sounds.playPop(); }}
+                                        className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-lg flex items-center justify-center text-white transition-all">
+                                        +
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Neutrons */}
+                            <div className="flex items-center justify-between border-t border-slate-700/40 pt-3">
+                                <div className="flex items-center gap-3">
+                                    <span className="w-4 h-4 rounded-full bg-slate-400 inline-block"></span>
+                                    <div>
+                                        <div className="font-bold text-slate-200">النيوترونات (n⁰)</div>
+                                        <div className="text-xs text-slate-400">تؤثر على كتلة الذرة ونظائرها</div>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button 
+                                        onClick={() => { setNeutrons(Math.max(0, neutrons - 1)); sounds.playPop(); }}
+                                        className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-lg flex items-center justify-center text-white transition-all">
+                                        -
+                                    </button>
+                                    <span className="w-8 text-center font-extrabold text-xl text-slate-300">{neutrons}</span>
+                                    <button 
+                                        onClick={() => { setNeutrons(Math.min(14, neutrons + 1)); sounds.playPop(); }}
+                                        className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-lg flex items-center justify-center text-white transition-all">
+                                        +
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Electrons */}
+                            <div className="flex items-center justify-between border-t border-slate-700/40 pt-3">
+                                <div className="flex items-center gap-3">
+                                    <span className="w-4 h-4 rounded-full bg-sky-400 inline-block shadow-sm shadow-sky-400/50"></span>
+                                    <div>
+                                        <div className="font-bold text-slate-200">الإلكترونات (e⁻)</div>
+                                        <div className="text-xs text-slate-400">تحدد التفاعل والشحنة</div>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <button 
+                                        onClick={() => { setElectrons(Math.max(0, electrons - 1)); sounds.playPop(); }}
+                                        className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-lg flex items-center justify-center text-white transition-all">
+                                        -
+                                    </button>
+                                    <span className="w-8 text-center font-extrabold text-xl text-sky-400">{electrons}</span>
+                                    <button 
+                                        onClick={() => { setElectrons(Math.min(18, electrons + 1)); sounds.playPop(); }}
+                                        className="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-lg flex items-center justify-center text-white transition-all">
+                                        +
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Quick Presets */}
+                        <div>
+                            <span className="text-xs text-slate-400 font-semibold mb-2 block">اختصارات سريعة لبناء عناصر:</span>
+                            <div className="flex flex-wrap gap-2">
+                                {[
+                                    { label: 'هيدروجين (H)', p: 1, n: 0, e: 1 },
+                                    { label: 'هيليوم (He)', p: 2, n: 2, e: 2 },
+                                    { label: 'كربون (C)', p: 6, n: 6, e: 6 },
+                                    { label: 'أكسجين (O)', p: 8, n: 8, e: 8 },
+                                    { label: 'صوديوم (Na)', p: 11, n: 12, e: 11 }
+                                ].map((preset, idx) => (
+                                    <button 
+                                        key={idx}
+                                        onClick={() => {
+                                            setProtons(preset.p);
+                                            setNeutrons(preset.n);
+                                            setElectrons(preset.e);
+                                            sounds.playSuccess();
+                                        }}
+                                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition-all">
+                                        {preset.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Canvas & Atom Display Column */}
+                    <div className="lg:col-span-7 flex flex-col items-center justify-between bg-slate-950/80 p-6 rounded-xl border border-slate-800 relative">
+                        {/* Status Badge Top Bar */}
+                        <div className="w-full flex flex-wrap items-center justify-between gap-3 mb-2">
+                            <div className="flex items-center gap-2">
+                                <span className="text-3xl font-black text-sky-400 bg-sky-500/10 px-3 py-1 rounded-xl border border-sky-500/30">
+                                    {element.symbol}
+                                </span>
+                                <div>
+                                    <h3 className="text-xl font-bold text-white">{element.name}</h3>
+                                    <span className="text-xs text-slate-400">العدد الذري (Z): {protons}</span>
+                                </div>
+                            </div>
+
+                            <div className={`px-3 py-1 rounded-full text-xs font-bold border ${chargeColor}`}>
+                                {chargeLabel}
+                            </div>
+                        </div>
+
+                        {/* Bohr Model Canvas */}
+                        <div className="relative w-full flex items-center justify-center my-2">
+                            <canvas 
+                                ref={canvasRef} 
+                                width={380} 
+                                height={320} 
+                                className="max-w-full h-auto drop-shadow-lg"
+                            />
+                        </div>
+
+                        {/* Atom Metrics Bar */}
+                        <div className="w-full grid grid-cols-3 gap-2 bg-slate-900/90 p-3 rounded-xl border border-slate-800 text-center text-xs">
+                            <div>
+                                <span className="text-slate-400 block">العدد الذري (Z)</span>
+                                <span className="text-base font-extrabold text-red-400">{protons}</span>
+                            </div>
+                            <div className="border-r border-l border-slate-800">
+                                <span className="text-slate-400 block">الكتلة الذرية (A)</span>
+                                <span className="text-base font-extrabold text-amber-400">{protons + neutrons}</span>
+                            </div>
+                            <div>
+                                <span className="text-slate-400 block">التوزيع الإلكتروني</span>
+                                <span className="text-base font-extrabold text-sky-400">
+                                    {electrons === 0 ? '0' : 
+                                     electrons <= 2 ? `${electrons}` : 
+                                     electrons <= 10 ? `2, ${electrons-2}` : 
+                                     `2, 8, ${electrons-10}`}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ChemicalReactionsLab = () => {
+            const REACTIONS = [
+                {
+                    id: 'neutralization',
+                    title: 'تفاعل التعادل (حمض + قاعدة)',
+                    reactants: ['حمض الهيدروكلوريك (HCl)', 'هيدروكسيد الصوديوم (NaOH)'],
+                    equation: 'HCl + NaOH → NaCl + H₂O',
+                    type: 'تعادل حامضي قاعدي',
+                    initialColor: 'rgba(239, 68, 68, 0.7)', // Reddish acid
+                    secondColor: 'rgba(59, 130, 246, 0.7)', // Blue base
+                    finalColor: 'rgba(34, 197, 94, 0.65)', // Neutral green indicator
+                    ph: 7.0,
+                    effect: 'color_change',
+                    description: 'عند خلط الحمض والقاعدة يحدث تفاعل تعادل لينتج ملح الطعام (NaCl) والماء، وتتغير درجة الحموضة pH إلى 7 (متعادل).'
+                },
+                {
+                    id: 'volcano',
+                    title: 'تفاعل صودا الخبز والخل (تصاعد غاز)',
+                    reactants: ['صودا الخبز (NaHCO₃)', 'محلول الخل (CH₃COOH)'],
+                    equation: 'NaHCO₃ + CH₃COOH → CH₃COONa + H₂O + CO₂↑',
+                    type: 'تفاعل إنتاج غاز',
+                    initialColor: 'rgba(241, 245, 249, 0.8)',
+                    secondColor: 'rgba(234, 179, 8, 0.7)',
+                    finalColor: 'rgba(250, 204, 21, 0.75)',
+                    ph: 5.5,
+                    effect: 'foam_balloon',
+                    description: 'ينتج عن هذا التفاعل غاز ثاني أكسيد الكربون CO₂ بشكل فوار وسريع مما يسبب تصاعد الفقاعات وانتفاخ البالون!'
+                },
+                {
+                    id: 'sodium_water',
+                    title: 'تفاعل الصوديوم الشديد مع الماء',
+                    reactants: ['فلز الصوديوم (Na)', 'الماء (H₂O)'],
+                    equation: '2Na + 2H₂O → 2NaOH + H₂↑ + حرارة',
+                    type: 'تفاعل طارد للحرارة مع انفجار خفيف',
+                    initialColor: 'rgba(56, 189, 248, 0.5)',
+                    secondColor: 'rgba(148, 163, 184, 0.9)',
+                    finalColor: 'rgba(236, 72, 153, 0.7)',
+                    ph: 12.5,
+                    effect: 'explosion_flame',
+                    description: 'يتفاعل الصوديوم بشدة مع الماء مطلقاً غاز الهيدروجين مع انبعاث حرارة عالية تكفي لإشعال غاز الهيدروجين بشرارة برتقالية!'
+                },
+                {
+                    id: 'water_synthesis',
+                    title: 'تخليق الماء (هيدروجين + أكسجين)',
+                    reactants: ['غاز الهيدروجين (H₂)', 'غاز الأكسجين (O₂)'],
+                    equation: '2H₂ + O₂ → 2H₂O',
+                    type: 'تفاعل اتحاد مباشر',
+                    initialColor: 'rgba(148, 163, 184, 0.2)',
+                    secondColor: 'rgba(56, 189, 248, 0.3)',
+                    finalColor: 'rgba(56, 189, 248, 0.75)',
+                    ph: 7.0,
+                    effect: 'water_drop',
+                    description: 'يتحد غاز الهيدروجين القابل للاشتعال مع غاز الأكسجين عند إطلاق شرارة ليتكون جزيء الماء العذب H₂O.'
+                }
+            ];
+
+            const [selectedReaction, setSelectedReaction] = React.useState(REACTIONS[0]);
+            const [isReacting, setIsReacting] = React.useState(false);
+            const [reactionProgress, setReactionProgress] = React.useState(0);
+            const [temp, setTemp] = React.useState(25);
+            const canvasRef = React.useRef(null);
+
+            const handleStartReaction = () => {
+                if (isReacting) return;
+                setIsReacting(true);
+                setReactionProgress(0);
+
+                if (selectedReaction.effect === 'explosion_flame') {
+                    sounds.playExplosion();
+                } else {
+                    sounds.playFizz();
+                }
+
+                let p = 0;
+                const interval = setInterval(() => {
+                    p += 2;
+                    setReactionProgress(p);
+                    if (p >= 100) {
+                        clearInterval(interval);
+                        setIsReacting(false);
+                        sounds.playSuccess();
+                    }
+                }, 50);
+            };
+
+            const handleReset = () => {
+                setIsReacting(false);
+                setReactionProgress(0);
+                sounds.playPop();
+            };
+
+            // Canvas Animation for Reactions
+            React.useEffect(() => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                let animId;
+                let particles = [];
+
+                // Generate particles
+                for (let i = 0; i < 40; i++) {
+                    particles.push({
+                        x: Math.random() * canvas.width * 0.4 + canvas.width * 0.3,
+                        y: canvas.height - 40 - Math.random() * 80,
+                        radius: Math.random() * 4 + 2,
+                        vy: -(Math.random() * 1.5 + 0.5),
+                        vx: (Math.random() - 0.5) * 1.2,
+                        alpha: Math.random()
+                    });
+                }
+
+                const render = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    const cx = canvas.width / 2;
+
+                    // Draw Erlenmeyer Flask Outline
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(cx - 25, 60);
+                    ctx.lineTo(cx + 25, 60);
+                    ctx.lineTo(cx + 25, 120);
+                    ctx.lineTo(cx + 95, 230);
+                    ctx.arcTo(cx + 100, 245, cx + 80, 245, 15);
+                    ctx.lineTo(cx - 80, 245);
+                    ctx.arcTo(cx - 100, 245, cx - 95, 230, 15);
+                    ctx.lineTo(cx - 25, 120);
+                    ctx.closePath();
+
+                    // Clip Flask Interior for Liquid Rendering
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+                    ctx.clip();
+
+                    // Liquid Level
+                    const liquidHeight = 110 + (reactionProgress > 0 ? 10 : 0);
+                    const fillY = 245 - liquidHeight;
+
+                    // Determine Current Liquid Color
+                    let currentColor = selectedReaction.initialColor;
+                    if (reactionProgress > 0) {
+                        if (reactionProgress < 100) {
+                            currentColor = selectedReaction.secondColor;
+                        } else {
+                            currentColor = selectedReaction.finalColor;
+                        }
+                    }
+
+                    ctx.fillStyle = currentColor;
+                    ctx.fillRect(cx - 100, fillY, 200, liquidHeight);
+
+                    // Liquid surface wave
+                    ctx.beginPath();
+                    ctx.ellipse(cx, fillY, 70, 8, 0, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                    ctx.fill();
+
+                    // Render Reaction Particles (Bubbles / Flames)
+                    if (reactionProgress > 0 && reactionProgress < 100) {
+                        particles.forEach(p => {
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                            
+                            if (selectedReaction.effect === 'explosion_flame') {
+                                ctx.fillStyle = `rgba(249, 115, 22, ${p.alpha})`;
+                            } else {
+                                ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                            }
+                            ctx.fill();
+
+                            p.y += p.vy * (temp / 25);
+                            p.x += p.vx;
+
+                            if (p.y < fillY - 30) {
+                                p.y = 230;
+                                p.x = Math.random() * 120 + (cx - 60);
+                            }
+                        });
+                    }
+
+                    ctx.restore();
+
+                    // Flask Rim
+                    ctx.beginPath();
+                    ctx.ellipse(cx, 60, 28, 6, 0, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+
+                    // Balloon effect for Vinegar + Baking Soda
+                    if (selectedReaction.effect === 'foam_balloon' && reactionProgress > 10) {
+                        const bSize = (reactionProgress / 100) * 45;
+                        ctx.beginPath();
+                        ctx.ellipse(cx, 50 - bSize, bSize * 0.8, bSize, 0, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+                        ctx.fill();
+                        ctx.strokeStyle = '#dc2626';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+
+                        // Balloon string
+                        ctx.beginPath();
+                        ctx.moveTo(cx, 60);
+                        ctx.lineTo(cx, 50 - bSize + bSize);
+                        ctx.stroke();
+                    }
+
+                    animId = requestAnimationFrame(render);
+                };
+
+                render();
+                return () => cancelAnimationFrame(animId);
+            }, [selectedReaction, reactionProgress, temp]);
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 md:p-6 bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl">
+                    {/* Reaction Picker Column */}
+                    <div className="lg:col-span-5 space-y-4">
+                        <div>
+                            <div className="flex items-center gap-2 mb-1">
+                                <span className="p-2 bg-emerald-500/20 text-emerald-400 rounded-lg text-xl">🧪</span>
+                                <h2 className="text-2xl font-bold text-white">مختبر التفاعلات الكيميائية</h2>
+                            </div>
+                            <p className="text-slate-400 text-sm">اختر التفاعل الكيميائي واضبط ظروف التجربة لمشاهدة النواتج فوراً!</p>
+                        </div>
+
+                        {/* Reaction Selector List */}
+                        <div className="space-y-2">
+                            {REACTIONS.map((r) => (
+                                <button
+                                    key={r.id}
+                                    onClick={() => {
+                                        setSelectedReaction(r);
+                                        handleReset();
+                                    }}
+                                    className={`w-full text-right p-3.5 rounded-xl border transition-all flex flex-col gap-1 ${
+                                        selectedReaction.id === r.id
+                                            ? 'bg-emerald-500/10 border-emerald-500/50 text-white glow-green'
+                                            : 'bg-slate-800/60 border-slate-700/50 text-slate-300 hover:bg-slate-800'
+                                    }`}>
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-bold text-sm">{r.title}</span>
+                                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-700 text-slate-300">
+                                            {r.type}
+                                        </span>
+                                    </div>
+                                    <span className="text-xs font-mono dir-ltr text-emerald-400">{r.equation}</span>
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Temperature Control Slider */}
+                        <div className="bg-slate-800/60 p-4 rounded-xl border border-slate-700/50 space-y-2">
+                            <div className="flex justify-between items-center text-xs">
+                                <span className="text-slate-300 font-bold">🌡️ درجة الحرارة:</span>
+                                <span className="text-amber-400 font-bold">{temp} °C</span>
+                            </div>
+                            <input 
+                                type="range" 
+                                min="0" 
+                                max="100" 
+                                value={temp} 
+                                onChange={(e) => setTemp(Number(e.target.value))}
+                                className="w-full accent-amber-500 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
+                            />
+                            <div className="flex justify-between text-[10px] text-slate-400">
+                                <span>بارد (0°C)</span>
+                                <span>حرارة الغرفة (25°C)</span>
+                                <span>غليان (100°C)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Virtual Lab Viewport Column */}
+                    <div className="lg:col-span-7 flex flex-col justify-between bg-slate-950/80 p-6 rounded-xl border border-slate-800 relative">
+                        {/* Reaction Title & Status */}
+                        <div className="bg-slate-900/90 p-4 rounded-xl border border-slate-800 mb-4 space-y-2">
+                            <h3 className="text-lg font-bold text-emerald-400 flex items-center gap-2">
+                                ⚡ {selectedReaction.title}
+                            </h3>
+                            <div className="text-sm font-mono text-center py-2 px-3 bg-slate-950 rounded-lg border border-slate-800 text-slate-200 dir-ltr">
+                                {selectedReaction.equation}
+                            </div>
+                            <p className="text-xs text-slate-300 leading-relaxed">
+                                {selectedReaction.description}
+                            </p>
+                        </div>
+
+                        {/* Reaction Flask Canvas */}
+                        <div className="relative flex items-center justify-center my-2">
+                            <canvas 
+                                ref={canvasRef} 
+                                width={320} 
+                                height={260} 
+                                className="max-w-full h-auto drop-shadow-xl"
+                            />
+                            
+                            {/* pH Meter Badge */}
+                            <div className="absolute top-2 right-2 bg-slate-900/90 border border-slate-700 px-3 py-1.5 rounded-lg text-xs flex items-center gap-2">
+                                <span className="text-slate-400">مقياس pH:</span>
+                                <span className="font-extrabold text-amber-400">
+                                    {reactionProgress === 100 ? selectedReaction.ph : '1.0'}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Interactive Buttons Bar */}
+                        <div className="flex items-center gap-3 mt-4">
+                            <button
+                                onClick={handleStartReaction}
+                                disabled={isReacting || reactionProgress === 100}
+                                className={`flex-1 py-3 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+                                    reactionProgress === 100
+                                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                                        : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 glow-green'
+                                }`}>
+                                {isReacting ? '🔄 جاري التفاعل...' : reactionProgress === 100 ? '✅ اكتمل التفاعل' : '🧪 بدء التفاعل الكيميائي'}
+                            </button>
+
+                            <button
+                                onClick={handleReset}
+                                className="py-3 px-5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl font-bold text-sm transition-all">
+                                إعادة التجربة 🔄
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const StatesOfMatterSim = () => {
+            const [substance, setSubstance] = React.useState('water'); // water, oxygen, iron
+            const [temperature, setTemperature] = React.useState(25); // Celsius
+            const canvasRef = React.useRef(null);
+
+            // Determine phase based on substance and temperature
+            let phase = 'سائلة';
+            let phaseColor = 'text-sky-400';
+            
+            if (substance === 'water') {
+                if (temperature < 0) { phase = 'صلبة (جليد)'; phaseColor = 'text-blue-300'; }
+                else if (temperature >= 100) { phase = 'غازية (بخار ماء)'; phaseColor = 'text-amber-400'; }
+                else { phase = 'سائلة (ماء)'; phaseColor = 'text-sky-400'; }
+            } else if (substance === 'oxygen') {
+                if (temperature < -218) { phase = 'صلبة'; phaseColor = 'text-blue-300'; }
+                else if (temperature >= -183) { phase = 'غازية'; phaseColor = 'text-amber-400'; }
+                else { phase = 'سائلة'; phaseColor = 'text-sky-400'; }
+            } else if (substance === 'iron') {
+                if (temperature < 1538) { phase = 'صلبة (حديد صلب)'; phaseColor = 'text-blue-300'; }
+                else if (temperature >= 2862) { phase = 'غازية (بخار حديد)'; phaseColor = 'text-amber-400'; }
+                else { phase = 'سائلة (حديد مصهور)'; phaseColor = 'text-rose-400'; }
+            }
+
+            React.useEffect(() => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                let animId;
+
+                // Particle System
+                const numParticles = 48;
+                let particles = [];
+
+                for (let i = 0; i < numParticles; i++) {
+                    particles.push({
+                        x: (i % 8) * 22 + canvas.width / 3,
+                        y: Math.floor(i / 8) * 22 + canvas.height / 2,
+                        vx: (Math.random() - 0.5) * 2,
+                        vy: (Math.random() - 0.5) * 2,
+                        origX: (i % 8) * 22 + canvas.width / 3,
+                        origY: Math.floor(i / 8) * 22 + canvas.height / 2
+                    });
+                }
+
+                const render = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    // Container Box
+                    ctx.strokeStyle = '#475569';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(30, 20, canvas.width - 60, canvas.height - 40);
+
+                    const isSolid = phase.includes('صلبة');
+                    const isGas = phase.includes('غازية');
+
+                    particles.forEach(p => {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+                        ctx.fillStyle = substance === 'iron' ? '#f43f5e' : substance === 'oxygen' ? '#a855f7' : '#38bdf8';
+                        ctx.fill();
+                        ctx.strokeStyle = '#0f172a';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+
+                        if (isSolid) {
+                            // Vibrating around grid position
+                            p.x = p.origX + (Math.random() - 0.5) * (temperature > 0 ? 3 : 1);
+                            p.y = p.origY + (Math.random() - 0.5) * (temperature > 0 ? 3 : 1);
+                        } else if (isGas) {
+                            // Fast chaotic movement
+                            const speedMultiplier = Math.max(1, (temperature + 200) / 100);
+                            p.x += p.vx * speedMultiplier;
+                            p.y += p.vy * speedMultiplier;
+
+                            // Wall bounce
+                            if (p.x <= 38 || p.x >= canvas.width - 38) p.vx *= -1;
+                            if (p.y <= 28 || p.y >= canvas.height - 28) p.vy *= -1;
+                        } else {
+                            // Liquid flow at bottom
+                            p.x += p.vx * 0.8;
+                            p.y += p.vy * 0.8 + 0.3; // gravity pull
+
+                            if (p.x <= 38 || p.x >= canvas.width - 38) p.vx *= -1;
+                            if (p.y >= canvas.height - 28) {
+                                p.y = canvas.height - 28;
+                                p.vy *= -0.5;
+                            }
+                            if (p.y <= canvas.height - 120) p.vy += 0.2;
+                        }
+                    });
+
+                    animId = requestAnimationFrame(render);
+                };
+
+                render();
+                return () => cancelAnimationFrame(animId);
+            }, [substance, temperature, phase]);
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 md:p-6 bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl">
+                    <div className="lg:col-span-5 space-y-6">
+                        <div>
+                            <div className="flex items-center gap-2 mb-1">
+                                <span className="p-2 bg-purple-500/20 text-purple-400 rounded-lg text-xl">🧊</span>
+                                <h2 className="text-2xl font-bold text-white">حالات المادة وحركة الجزيئات</h2>
+                            </div>
+                            <p className="text-slate-400 text-sm">شاهد كيف تتصرف جزيئات المادة عند التسخين والتبريد والتحول بين الحالات!</p>
+                        </div>
+
+                        {/* Substance Choice */}
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-slate-300">اختر المادة:</label>
+                            <div className="grid grid-cols-3 gap-2">
+                                {[
+                                    { id: 'water', label: 'الماء (H₂O)' },
+                                    { id: 'oxygen', label: 'الأكسجين (O₂)' },
+                                    { id: 'iron', label: 'الحديد (Fe)' }
+                                ].map(s => (
+                                    <button
+                                        key={s.id}
+                                        onClick={() => { setSubstance(s.id); sounds.playPop(); }}
+                                        className={`py-2 px-3 rounded-xl font-bold text-xs transition-all border ${
+                                            substance === s.id
+                                                ? 'bg-purple-500/20 border-purple-500 text-purple-300 glow-purple'
+                                                : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700'
+                                        }`}>
+                                        {s.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Temperature Slider */}
+                        <div className="bg-slate-800/60 p-4 rounded-xl border border-slate-700/50 space-y-3">
+                            <div className="flex justify-between items-center text-sm">
+                                <span className="font-bold text-slate-200">🌡️ الحرارة الحالية:</span>
+                                <span className="font-extrabold text-amber-400 text-lg">{temperature} °C</span>
+                            </div>
+                            <input 
+                                type="range" 
+                                min={substance === 'iron' ? "0" : "-250"} 
+                                max={substance === 'iron' ? "3000" : "300"} 
+                                value={temperature} 
+                                onChange={(e) => setTemperature(Number(e.target.value))}
+                                className="w-full accent-purple-500 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
+                            />
+                            <div className="flex justify-between gap-2">
+                                <button 
+                                    onClick={() => setTemperature(substance === 'iron' ? 0 : -200)}
+                                    className="px-3 py-1 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-lg text-xs font-bold">
+                                    تجميد شديد ❄️
+                                </button>
+                                <button 
+                                    onClick={() => setTemperature(25)}
+                                    className="px-3 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-xs font-bold">
+                                    حرارة الغرفة 🌡️
+                                </button>
+                                <button 
+                                    onClick={() => setTemperature(substance === 'iron' ? 1600 : 150)}
+                                    className="px-3 py-1 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-lg text-xs font-bold">
+                                    تسخين عالٍ 🔥
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Particle Display Viewport */}
+                    <div className="lg:col-span-7 bg-slate-950/80 p-6 rounded-xl border border-slate-800 flex flex-col justify-between">
+                        <div className="flex justify-between items-center mb-4">
+                            <span className="text-sm font-bold text-slate-400">حالة المادة الحالية:</span>
+                            <span className={`text-xl font-extrabold px-4 py-1 rounded-full bg-slate-900 border border-slate-800 ${phaseColor}`}>
+                                {phase}
+                            </span>
+                        </div>
+
+                        <div className="relative flex items-center justify-center my-2">
+                            <canvas 
+                                ref={canvasRef} 
+                                width={380} 
+                                height={260} 
+                                className="max-w-full h-auto"
+                            />
+                        </div>
+
+                        <div className="text-xs text-slate-400 bg-slate-900/90 p-3 rounded-xl border border-slate-800 text-center">
+                            💡 {phase.includes('صلبة') && 'في الحالة الصلبة: تكون الجزيئات متراصة وتهتز في أماكن ثابتة ولها شكل وحجم ثابت.'}
+                            {phase.includes('سائلة') && 'في الحالة السائلة: تتحرك الجزيئات بحرية وتنزلق فوق بعضها ولها حجم ثابت وتأخذ شكل الإناء.'}
+                            {phase.includes('غازية') && 'في الحالة الغازية: تتحرك الجزيئات بسرعات عالية جداً وبشكل عشوائي وتنتشر لملء كل الوعاء.'}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const GamesSection = () => {
+            const [activeGame, setActiveGame] = React.useState('quiz'); // 'quiz' or 'balance'
+            
+            // Quiz State
+            const [quizIdx, setQuizIdx] = React.useState(0);
+            const [score, setScore] = React.useState(0);
+            const [selectedAnswer, setSelectedAnswer] = React.useState(null);
+
+            const QUESTIONS = [
+                {
+                    q: 'ما هو الجسيم الذري الذي يحمل شحنة موجبة ويقع داخل النواة؟',
+                    options: ['الإلكترون', 'البروتون', 'النيوترون', 'الفوتون'],
+                    ans: 1
+                },
+                {
+                    q: 'أي مما يلي يمثل صيغة ملح الطعام الكيميائية؟',
+                    options: ['H₂O', 'CO₂', 'NaCl', 'NaOH'],
+                    ans: 2
+                },
+                {
+                    q: 'ماذا يحدث لجزيئات المادة عند تسخينها؟',
+                    options: ['تتوقف عن الحركة', 'تتقارب وتتباطأ', 'تتحرك أسرع وتبتعد عن بعضها', 'تتضاعف كتلته'],
+                    ans: 2
+                },
+                {
+                    q: 'ما اسم التفاعل الكيميائي الذي ينتج عنه ملح وماء عند خلط حمض مع قاعدة؟',
+                    options: ['تفاعل الاحتراق', 'تفاعل التعادل', 'تفاعل التفكك', 'تفاعل الأكسدة'],
+                    ans: 1
+                }
+            ];
+
+            // Equation Balancer State
+            const [coefA, setCoefA] = React.useState(1);
+            const [coefB, setCoefB] = React.useState(1);
+            const [coefC, setCoefC] = React.useState(1);
+
+            const isBalanced = (coefA * 2 === coefC * 2) && (coefB * 2 === coefC * 1);
+
+            const handleAnswer = (idx) => {
+                if (selectedAnswer !== null) return;
+                setSelectedAnswer(idx);
+                if (idx === QUESTIONS[quizIdx].ans) {
+                    setScore(score + 10);
+                    sounds.playSuccess();
+                } else {
+                    sounds.playPop();
+                }
+            };
+
+            const nextQuestion = () => {
+                setSelectedAnswer(null);
+                setQuizIdx((quizIdx + 1) % QUESTIONS.length);
+            };
+
+            return (
+                <div className="p-4 md:p-6 bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl space-y-6">
+                    {/* Game Selector Header */}
+                    <div className="flex flex-wrap justify-between items-center gap-4">
+                        <div>
+                            <div className="flex items-center gap-2 mb-1">
+                                <span className="p-2 bg-amber-500/20 text-amber-400 rounded-lg text-xl">🎮</span>
+                                <h2 className="text-2xl font-bold text-white">الألعاب والتحديات التعليمية</h2>
+                            </div>
+                            <p className="text-slate-400 text-sm">اختبر معلوماتك الكيميائية واربح النقاط!</p>
+                        </div>
+
+                        <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+                            <button
+                                onClick={() => setActiveGame('quiz')}
+                                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                                    activeGame === 'quiz' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'
+                                }`}>
+                                🏆 مسابقة الكيمياء الذكية
+                            </button>
+                            <button
+                                onClick={() => setActiveGame('balance')}
+                                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                                    activeGame === 'balance' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'
+                                }`}>
+                                ⚖️ تحدي موازنة المعادلات
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Game 1: Quiz */}
+                    {activeGame === 'quiz' && (
+                        <div className="bg-slate-950/80 p-6 rounded-xl border border-slate-800 space-y-6 max-w-2xl mx-auto">
+                            <div className="flex justify-between items-center text-xs">
+                                <span className="text-slate-400">السؤال {quizIdx + 1} من {QUESTIONS.length}</span>
+                                <span className="font-extrabold text-amber-400 text-sm bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30">
+                                    النقاط: {score} ⭐
+                                </span>
+                            </div>
+
+                            <h3 className="text-lg font-bold text-white leading-relaxed">
+                                {QUESTIONS[quizIdx].q}
+                            </h3>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {QUESTIONS[quizIdx].options.map((opt, idx) => {
+                                    let btnStyle = 'bg-slate-900 border-slate-800 text-slate-200 hover:bg-slate-800';
+                                    if (selectedAnswer !== null) {
+                                        if (idx === QUESTIONS[quizIdx].ans) btnStyle = 'bg-emerald-500/20 border-emerald-500 text-emerald-400 font-bold';
+                                        else if (idx === selectedAnswer) btnStyle = 'bg-rose-500/20 border-rose-500 text-rose-400';
+                                    }
+
+                                    return (
+                                        <button
+                                            key={idx}
+                                            onClick={() => handleAnswer(idx)}
+                                            className={`p-4 rounded-xl border text-right text-sm font-semibold transition-all ${btnStyle}`}>
+                                            {opt}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {selectedAnswer !== null && (
+                                <button
+                                    onClick={nextQuestion}
+                                    className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold rounded-xl text-sm transition-all shadow-lg shadow-amber-500/20">
+                                    السؤال التالي ➡️
+                                </button>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Game 2: Equation Balancer */}
+                    {activeGame === 'balance' && (
+                        <div className="bg-slate-950/80 p-6 rounded-xl border border-slate-800 space-y-6 max-w-2xl mx-auto text-center">
+                            <h3 className="text-lg font-bold text-white">وازن التفاعل الآتي بتحديد المعاملات الصحيحة:</h3>
+                            <p className="text-xs text-slate-400">اجعل عدد ذرات الهيدروجين والأكسجين متساوياً في الطرفين!</p>
+
+                            {/* Equation Box */}
+                            <div className="flex items-center justify-center gap-2 text-xl font-bold font-mono dir-ltr my-6 flex-wrap">
+                                <div className="flex items-center gap-1">
+                                    <input 
+                                        type="number" min="1" max="5" 
+                                        value={coefA} 
+                                        onChange={(e) => setCoefA(Number(e.target.value))}
+                                        className="w-12 h-12 text-center bg-slate-900 border-2 border-amber-500 text-amber-400 rounded-xl font-extrabold text-xl focus:outline-none"
+                                    />
+                                    <span>H₂</span>
+                                </div>
+                                <span>+</span>
+                                <div className="flex items-center gap-1">
+                                    <input 
+                                        type="number" min="1" max="5" 
+                                        value={coefB} 
+                                        onChange={(e) => setCoefB(Number(e.target.value))}
+                                        className="w-12 h-12 text-center bg-slate-900 border-2 border-amber-500 text-amber-400 rounded-xl font-extrabold text-xl focus:outline-none"
+                                    />
+                                    <span>O₂</span>
+                                </div>
+                                <span>→</span>
+                                <div className="flex items-center gap-1">
+                                    <input 
+                                        type="number" min="1" max="5" 
+                                        value={coefC} 
+                                        onChange={(e) => setCoefC(Number(e.target.value))}
+                                        className="w-12 h-12 text-center bg-slate-900 border-2 border-amber-500 text-amber-400 rounded-xl font-extrabold text-xl focus:outline-none"
+                                    />
+                                    <span>H₂O</span>
+                                </div>
+                            </div>
+
+                            {/* Atom Count Checker */}
+                            <div className="grid grid-cols-2 gap-4 bg-slate-900 p-4 rounded-xl border border-slate-800 text-xs">
+                                <div>
+                                    <span className="text-slate-400 block mb-1">المتفاعلات (اليسار):</span>
+                                    <span className="text-sky-400 block font-bold">H: {coefA * 2}</span>
+                                    <span className="text-rose-400 block font-bold">O: {coefB * 2}</span>
+                                </div>
+                                <div>
+                                    <span className="text-slate-400 block mb-1">النواتج (اليمين):</span>
+                                    <span className="text-sky-400 block font-bold">H: {coefC * 2}</span>
+                                    <span className="text-rose-400 block font-bold">O: {coefC * 1}</span>
+                                </div>
+                            </div>
+
+                            {/* Validation Result */}
+                            {isBalanced ? (
+                                <div className="p-4 bg-emerald-500/20 border border-emerald-500 text-emerald-400 rounded-xl font-bold text-sm animate-bounce">
+                                    🎉 أحسنت! المعادلة موزونة بنجاح! (2H₂ + O₂ → 2H₂O)
+                                </div>
+                            ) : (
+                                <div className="p-3 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-xl text-xs font-semibold">
+                                    💡 جرب ضبط المعاملات حتى يتساوى عدد الذرات في كلا الطرفين!
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const PeriodicTableExplorer = () => {
+            const [selectedElement, setSelectedElement] = React.useState(ELEMENTS_DATA[0]);
+
+            return (
+                <div className="p-4 md:p-6 bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl space-y-6">
+                    <div>
+                        <div className="flex items-center gap-2 mb-1">
+                            <span className="p-2 bg-blue-500/20 text-blue-400 rounded-lg text-xl">📊</span>
+                            <h2 className="text-2xl font-bold text-white">استكشاف الجدول الدوري</h2>
+                        </div>
+                        <p className="text-slate-400 text-sm">اضغط على أي عنصر للتعرف على خصائصه واستخداماته!</p>
+                    </div>
+
+                    {/* Grid of Elements */}
+                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                        {ELEMENTS_DATA.map((elem) => (
+                            <button
+                                key={elem.z}
+                                onClick={() => {
+                                    setSelectedElement(elem);
+                                    sounds.playPop();
+                                }}
+                                className={`p-3 rounded-xl border flex flex-col items-center justify-between transition-all ${
+                                    selectedElement.z === elem.z
+                                        ? 'bg-sky-500/20 border-sky-400 glow-blue scale-105'
+                                        : 'bg-slate-950 border-slate-800 hover:border-slate-700'
+                                }`}>
+                                <span className="text-[10px] text-slate-500 self-start font-mono">{elem.z}</span>
+                                <span className={`text-2xl font-black ${elem.color}`}>{elem.symbol}</span>
+                                <span className="text-xs font-bold text-slate-300 mt-1">{elem.name}</span>
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Element Detail Drawer */}
+                    {selectedElement && (
+                        <div className="bg-slate-950/90 p-5 rounded-xl border border-slate-800 flex flex-col md:flex-row gap-6 items-center">
+                            <div className="w-24 h-24 rounded-2xl bg-slate-900 border-2 border-sky-400 flex flex-col items-center justify-center shrink-0 glow-blue">
+                                <span className="text-xs text-slate-500 font-mono">{selectedElement.z}</span>
+                                <span className={`text-4xl font-black ${selectedElement.color}`}>{selectedElement.symbol}</span>
+                                <span className="text-xs font-bold text-slate-300">{selectedElement.name}</span>
+                            </div>
+
+                            <div className="space-y-2 flex-1 text-right">
+                                <div className="flex items-center gap-3">
+                                    <h3 className="text-xl font-bold text-white">{selectedElement.name} ({selectedElement.symbol})</h3>
+                                    <span className="px-3 py-0.5 rounded-full bg-slate-800 text-xs font-semibold text-slate-300 border border-slate-700">
+                                        {selectedElement.group}
+                                    </span>
+                                </div>
+                                <p className="text-xs text-slate-300 leading-relaxed">
+                                    {selectedElement.desc}
+                                </p>
+                                <div className="flex flex-wrap gap-4 text-xs font-mono text-slate-400 pt-2 border-t border-slate-800">
+                                    <span>الكتلة الذرية: <strong className="text-amber-400">{selectedElement.mass} u</strong></span>
+                                    <span>الحالة في الحرارة العادية: <strong className="text-sky-400">{selectedElement.state === 'gas' ? 'غاز' : 'صلب'}</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = React.useState('atom');
+
+            return (
+                <div className="max-w-7xl mx-auto px-4 py-6 space-y-6 w-full">
+                    {/* Header */}
+                    <header className="flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-900/80 p-4 md:p-6 rounded-2xl border border-slate-800 backdrop-blur-md">
+                        <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-sky-400 to-purple-600 flex items-center justify-center text-slate-950 font-black text-2xl shadow-lg shadow-sky-500/20">
+                                ⚛️
+                            </div>
+                            <div>
+                                <h1 className="text-2xl font-black text-white tracking-tight">مختبر العلوم والتفاعلات الكيميائية</h1>
+                                <p className="text-xs text-slate-400">منصة تعليمية تفاعلية للمحاكاة والألعاب العلمية</p>
+                            </div>
+                        </div>
+
+                        {/* Navigation Tabs */}
+                        <nav className="flex flex-wrap gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+                            {[
+                                { id: 'atom', label: '⚛️ تركيب الذرة' },
+                                { id: 'reactions', label: '🧪 التفاعلات الكيميائية' },
+                                { id: 'states', label: '🧊 حالات المادة' },
+                                { id: 'periodic', label: '📊 الجدول الدوري' },
+                                { id: 'games', label: '🎮 الألعاب والمسابقات' }
+                            ].map((tab) => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => {
+                                        setActiveTab(tab.id);
+                                        sounds.playPop();
+                                    }}
+                                    className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+                                        activeTab === tab.id
+                                            ? 'bg-sky-500 text-slate-950 font-black glow-blue'
+                                            : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                                    }`}>
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </nav>
+                    </header>
+
+                    {/* Main Content Area */}
+                    <main>
+                        {activeTab === 'atom' && <AtomBuilder />}
+                        {activeTab === 'reactions' && <ChemicalReactionsLab />}
+                        {activeTab === 'states' && <StatesOfMatterSim />}
+                        {activeTab === 'periodic' && <PeriodicTableExplorer />}
+                        {activeTab === 'games' && <GamesSection />}
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="text-center py-4 text-xs text-slate-500 border-t border-slate-900">
+                        مختبر العلوم التفاعلي - منصة تعلّم واستكشاف الكيمياء والفيزياء باللغة العربية © 2026
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
